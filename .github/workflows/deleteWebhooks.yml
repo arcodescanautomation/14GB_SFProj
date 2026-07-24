@@ -1,0 +1,33 @@
+name: Delete Repository Webhooks
+
+on:
+  schedule:
+    # Runs every day at 00:00 UTC
+    - cron: '30 17 * * *'
+  workflow_dispatch:
+
+jobs:
+  delete-webhooks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Delete all repository webhooks
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          OWNER: your-org
+          REPO: your-repo
+        run: |
+          # Get all webhook IDs
+          hooks=$(curl -s \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/$OWNER/$REPO/hooks | jq -r '.[].id')
+
+          # Delete each webhook
+          for id in $hooks; do
+            echo "Deleting webhook $id"
+            curl -X DELETE \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/$OWNER/$REPO/hooks/$id
+          done
